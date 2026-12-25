@@ -19,7 +19,7 @@ export const authMiddleware = async (req, res, next) => {
         .json({ message: "Access denied. Authentication token missing." });
     }
 
-    const secret = process.env.AUTH_SECRET || "default_secret";
+    const secret = process.env.AUTH_SECRET || "expense_app_default_auth_secret_2026";
     const decoded = jwt.verify(token, secret);
     req.user = decoded;
     next();

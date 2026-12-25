@@ -29,7 +29,6 @@
 - 📄 **Export Reports (CSV & PDF)**: Export transaction records instantly to CSV spreadsheets or formatted PDF files for tax or personal recordkeeping.
 - 🔑 **Secure Auth & Account Recovery**: Password hashing with `bcrypt`, JWT token security with HTTP-only cookies, plus automated OTP/link password resets powered by `nodemailer`.
 - 📱 **Sleek Glassmorphic Dark UI**: Designed with React 19, Vite, Tailwind CSS v4, and Ant Design components for a modern, ultra-responsive experience across desktop and mobile devices.
-- ☁️ **Render One-Click Deployment**: Pre-configured `render.yaml` Blueprint for seamless single-click deployment to Render cloud services.
 
 ---
 
@@ -83,8 +82,6 @@ expense-app/
 │   │   └── index.css              # Tailwind CSS Setup
 │   ├── index.html
 │   └── package.json
-├── render.yaml                    # Render One-Click Blueprint Configuration
-└── RENDER_DEPLOYMENT.md           # Step-by-Step Deployment Guide
 ```
 
 ---
@@ -145,7 +142,7 @@ cd expense-app
    ```
 3. Create a `.env` file inside the `frontend/` directory (optional for local dev):
    ```env
-   VITE_BASE_URL=http://localhost:5050/api
+   VITE_BASE_URL=http://localhost:5050
    ```
 4. Start the Vite dev server:
    ```bash
@@ -185,14 +182,6 @@ cd expense-app
 | `GET` | `/api/expense/export` | ✅ | Export user transactions as CSV dataset |
 | `PUT` | `/api/expense/:id` | ✅ | Update an existing transaction by ID |
 | `DELETE` | `/api/expense/:id` | ✅ | Delete a transaction by ID |
-
----
-
-## ☁️ Deployment
-
-This project includes complete configuration for deployment on **Render**:
-- `render.yaml`: Automatically spins up both the **Node.js Web Service** and the **Static Site Frontend**.
-- Refer to [RENDER_DEPLOYMENT.md](./RENDER_DEPLOYMENT.md) for full instructions on configuring MongoDB Atlas and environment variables on Render.
 
 ---
 

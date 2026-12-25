@@ -9,7 +9,7 @@ import HomeLayout from "../../../layout/HomeLayout";
 import { useAuth } from "../../../context/AuthContext";
 
 if (import.meta.env.VITE_BASE_URL) {
-  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL;
+  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL.trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
 const { Item } = Form;

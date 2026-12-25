@@ -24,13 +24,28 @@ app.use(async (req, res, next) => {
   next();
 });
 
+const allowedOrigins = [
+  ...(process.env.DOMAIN ? [process.env.DOMAIN] : []),
+  ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",") : []),
+]
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 app.use(cookieParser());
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:") || origin === process.env.DOMAIN || origin.endsWith(".netlify.app")) {
+    const cleanOrigin = origin ? origin.replace(/\/+$/, "") : "";
+    const isAllowed =
+      !cleanOrigin ||
+      cleanOrigin.startsWith("http://localhost:") ||
+      cleanOrigin.startsWith("http://127.0.0.1:") ||
+      cleanOrigin.endsWith(".vercel.app") ||
+      allowedOrigins.includes(cleanOrigin);
+
+    if (isAllowed) {
       callback(null, true);
     } else {
-      callback(null, true);
+      callback(null, false);
     }
   },
   credentials: true

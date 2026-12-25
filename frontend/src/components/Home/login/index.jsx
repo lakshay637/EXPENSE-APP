@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 if (import.meta.env.VITE_BASE_URL) {
-  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL;
+  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL.trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
 const { Item } = Form;
@@ -38,7 +38,7 @@ const Login = () => {
       const errMsg = err.response
         ? (err.response.data?.message || `Server error (${err.response.status})`)
         : (err.message === "Network Error" || !import.meta.env.VITE_BASE_URL
-            ? "Cannot connect to backend server. Ensure backend is deployed & VITE_BASE_URL is set in Netlify."
+            ? "Cannot connect to backend server. Ensure backend is deployed & VITE_BASE_URL is set in Vercel."
             : err.message);
       toast.error(errMsg);
     } finally {

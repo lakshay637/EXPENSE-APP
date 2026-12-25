@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
 
 if (import.meta.env.VITE_BASE_URL) {
-  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL;
+  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL.trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 axios.defaults.withCredentials = true;
 

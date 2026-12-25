@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import HomeLayout from "../../../layout/HomeLayout";
 
 if (import.meta.env.VITE_BASE_URL) {
-  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL;
+  axios.defaults.baseURL = import.meta.env.VITE_BASE_URL.trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
 const { Item } = Form;

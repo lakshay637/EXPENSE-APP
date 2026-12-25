@@ -1,6 +1,7 @@
 import UserModel from "./user.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { connectDB } from "../db.js";
 import { sendMail as sendMailUtil } from "../utils/mail.js";
 import { otpTemplate } from "../utils/otp.templete.js";
 import { generateOTP } from "../utils/generateOtp.js";
