@@ -121,7 +121,7 @@ export const sendMail = async (req, res) => {
     try {
       await sendMailUtil(
         cleanEmail,
-        "OTP For Signup - Expense Tracker",
+        "Your Expense Tracker verification code",
         otpTemplate(otp)
       );
       res.json({

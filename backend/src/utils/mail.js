@@ -9,8 +9,16 @@ if (dns.setDefaultResultOrder) {
   dns.setDefaultResultOrder('ipv4first');
 }
 
+const htmlToText = (html = "") =>
+  html
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export const sendMail = async (email, subject, template) => {
   let errors = [];
+  const plainText = htmlToText(template);
 
   // 0. If HTTPS Webhook Relay URL is configured, use Google Apps Script / Webhook (Port 443, 100% free, no domain limits)
   const webhookUrl = process.env.MAIL_WEBHOOK_URL?.trim();
@@ -19,7 +27,7 @@ export const sendMail = async (email, subject, template) => {
       const webhookRes = await fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: email, subject, html: template }),
+        body: JSON.stringify({ to: email, subject, html: template, text: plainText }),
       });
       const webhookData = await webhookRes.json();
       if (webhookRes.ok && (webhookData.status === "success" || webhookData.messageId || webhookData.id)) {
@@ -54,6 +62,7 @@ export const sendMail = async (email, subject, template) => {
           to: [email],
           subject,
           html: template,
+          text: plainText,
         }),
       });
 
@@ -88,6 +97,7 @@ export const sendMail = async (email, subject, template) => {
           to: [{ email }],
           subject,
           htmlContent: template,
+          textContent: plainText,
         }),
       });
 
@@ -116,6 +126,7 @@ export const sendMail = async (email, subject, template) => {
         from: fromEmail,
         subject,
         html: template,
+        text: plainText,
       };
       const res = await sgMail.send(msg);
       console.log("✅ Email sent via SendGrid API!");
@@ -184,6 +195,7 @@ export const sendMail = async (email, subject, template) => {
       to: email,
       subject,
       html: template,
+      text: plainText,
     });
 
     console.log("✅ Email dispatched via Nodemailer SMTP! MessageId:", info.messageId);
