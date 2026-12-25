@@ -2,8 +2,20 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import dayjs from "dayjs";
 
+const formatCurrency = (amount, { showSign = false, forceMinus = false } = {}) => {
+  const num = Number(amount) || 0;
+  const formatted = Math.abs(num).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  if (num === 0) return `Rs. ${formatted}`;
+  if (forceMinus || num < 0) return `- Rs. ${formatted}`;
+  if (showSign && num > 0) return `+ Rs. ${formatted}`;
+  return `Rs. ${formatted}`;
+};
+
 /**
- * Generate and download an executive-grade, professional PDF transaction report
+ * Generate and download an executive-grade, professional PDF transaction report.
  * @param {Array} transactions List of transaction objects
  * @param {Object} options Metadata options like userName, reportTitle, summaryStats
  */
@@ -20,71 +32,109 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
     summaryStats = null,
   } = options;
 
-  // Colors
-  const headerBgColor = [15, 23, 42]; // Slate 900 (Dark Executive Navy)
-  const accentColor = [16, 185, 129]; // Emerald Green Accent
-  const darkTextColor = [30, 41, 59]; // Slate 800
-  const lightBgColor = [248, 250, 252]; // Slate 50
+  const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
+  const pageHeight = doc.internal.pageSize.getHeight(); // 297mm
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2; // 182mm
+  const totalPagesPlaceholder = "{total_pages_count_string}";
+
+  // Palette
+  const headerBg = [15, 23, 42]; // Slate 900
+  const accentEmerald = [16, 185, 129]; // Emerald 500
+  const slate800 = [30, 41, 59];
+  const slate600 = [71, 85, 105];
+  const slate500 = [100, 116, 139];
+  const slate400 = [148, 163, 184];
+  const slate300 = [203, 213, 225];
+  const slate50 = [248, 250, 252];
   const borderColor = [226, 232, 240]; // Slate 200
 
-  // 1. Executive Top Header Banner
-  doc.setFillColor(...headerBgColor);
-  doc.rect(0, 0, 210, 32, "F");
+  // 1. Top Executive Header Banner
+  doc.setFillColor(...headerBg);
+  doc.rect(0, 0, pageWidth, 32, "F");
+  doc.setFillColor(...accentEmerald);
+  doc.rect(0, 32, pageWidth, 1.5, "F");
 
-  // Accent line below banner
-  doc.setFillColor(...accentColor);
-  doc.rect(0, 32, 210, 1.5, "F");
-
-  // Header Title
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text("EXPENSE TRACKER", 14, 15);
+  doc.text("EXPENSE TRACKER", marginX, 14.5);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(203, 213, 225); // Slate 300
-  doc.text("STATEMENT OF ACCOUNTS & FINANCIAL TRANSACTIONS", 14, 22);
+  doc.setFontSize(9);
+  doc.setTextColor(...slate300);
+  doc.text("STATEMENT OF ACCOUNTS & FINANCIAL TRANSACTIONS", marginX, 21.5);
 
-  // Top Right Info in Header
   doc.setFontSize(8);
-  doc.setTextColor(148, 163, 184); // Slate 400
-  doc.text(`DATE: ${dayjs().format("DD MMM YYYY, HH:mm")}`, 196, 15, { align: "right" });
-  doc.text(`REF ID: EXP-${dayjs().format("YYYYMMDD")}-${Math.floor(1000 + Math.random() * 9000)}`, 196, 21, { align: "right" });
+  doc.setTextColor(...slate400);
+  const refId = `EXP-${dayjs().format("YYYYMMDD")}-${Math.floor(1000 + Math.random() * 9000)}`;
+  doc.text(`DATE: ${dayjs().format("DD MMM YYYY, HH:mm")}`, pageWidth - marginX, 14.5, { align: "right" });
+  doc.text(`REF ID: ${refId}`, pageWidth - marginX, 21, { align: "right" });
 
   let startY = 40;
 
-  // 2. User & Statement Details Box
+  // 2. Account Holder & Report Details Box
+  const detailsBoxHeight = 22;
+  const dividerX = marginX + 108; // x = 122mm
   doc.setDrawColor(...borderColor);
+  doc.setLineWidth(0.3);
   doc.setFillColor(255, 255, 255);
-  doc.roundedRect(14, startY, 182, 20, 2, 2, "FD");
+  doc.roundedRect(marginX, startY, contentWidth, detailsBoxHeight, 2, 2, "FD");
+
+  // Subtle vertical divider inside details box
+  doc.setDrawColor(...borderColor);
+  doc.line(dividerX, startY + 4, dividerX, startY + detailsBoxHeight - 4);
+
+  // Left column
+  const leftLabelX = marginX + 5;
+  const leftValueX = marginX + 38;
+  const leftValueMaxW = dividerX - leftValueX - 4;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(...slate500);
+  doc.text("ACCOUNT HOLDER", leftLabelX, startY + 8.5);
+  doc.text("REPORT TYPE", leftLabelX, startY + 15.5);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
-  doc.setTextColor(...darkTextColor);
-  doc.text("ACCOUNT HOLDER:", 18, startY + 8);
+  doc.setTextColor(...slate800);
+  const safeHolder = doc.splitTextToSize(String(userName || "Valued User").toUpperCase(), leftValueMaxW)[0] || "";
+  doc.text(safeHolder, leftValueX, startY + 8.5);
+
   doc.setFont("helvetica", "normal");
-  doc.text(userName.toUpperCase(), 52, startY + 8);
+  doc.setFontSize(8.5);
+  doc.setTextColor(...slate600);
+  const safeTitle = doc.splitTextToSize(String(reportTitle || "Financial Statement"), leftValueMaxW)[0] || "";
+  doc.text(safeTitle, leftValueX, startY + 15.5);
+
+  // Right column (values right-aligned inside the box so they can never overflow)
+  const rightLabelX = dividerX + 5;
+  const rightValueX = pageWidth - marginX - 5;
 
   doc.setFont("helvetica", "bold");
-  doc.text("REPORT TYPE:", 18, startY + 14);
-  doc.setFont("helvetica", "normal");
-  doc.text(reportTitle, 52, startY + 14);
+  doc.setFontSize(8);
+  doc.setTextColor(...slate500);
+  doc.text("RECORDS", rightLabelX, startY + 8.5);
+  doc.text("STATUS", rightLabelX, startY + 15.5);
 
   doc.setFont("helvetica", "bold");
-  doc.text("TOTAL RECORDS:", 135, startY + 8);
-  doc.setFont("helvetica", "normal");
-  doc.text(`${transactions.length} Transactions`, 166, startY + 8);
+  doc.setFontSize(8.5);
+  doc.setTextColor(...slate800);
+  doc.text(
+    `${transactions.length} ${transactions.length === 1 ? "Transaction" : "Transactions"}`,
+    rightValueX,
+    startY + 8.5,
+    { align: "right" }
+  );
 
-  doc.setFont("helvetica", "bold");
-  doc.text("STATUS:", 135, startY + 14);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(16, 185, 129);
-  doc.text("VERIFIED STATEMENT", 166, startY + 14);
+  doc.setFontSize(8);
+  doc.setTextColor(5, 150, 105); // Emerald 600
+  doc.text("VERIFIED STATEMENT", rightValueX, startY + 15.5, { align: "right" });
 
-  startY += 26;
+  startY += detailsBoxHeight + 6;
 
-  // 3. Executive KPI Summary Cards (If stats provided or calculated from transactions)
+  // 3. KPI Summary Cards
   let calcIncome = 0;
   let calcExpense = 0;
 
@@ -101,46 +151,65 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
   const displayExpense = summaryStats?.totalExpense ?? calcExpense;
   const displayNet = summaryStats?.netBalance ?? (displayIncome - displayExpense);
 
-  const cardWidth = 58;
-  const cardHeight = 18;
+  const cardGap = 4;
+  const cardWidth = (contentWidth - cardGap * 2) / 3; // 58mm exact
+  const cardHeight = 19;
 
-  // Total Income Card
-  doc.setFillColor(236, 253, 245); // Emerald 50
-  doc.setDrawColor(167, 243, 208); // Emerald 200
-  doc.roundedRect(14, startY, cardWidth, cardHeight, 2, 2, "FD");
-  doc.setFontSize(7.5);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(4, 120, 87); // Emerald 700
-  doc.text("TOTAL INCOME", 18, startY + 6);
-  doc.setFontSize(11);
-  doc.text(`+ Rs. ${displayIncome.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`, 18, startY + 13);
+  const cards = [
+    {
+      label: "TOTAL INCOME",
+      value: formatCurrency(displayIncome, { showSign: true }),
+      bg: [236, 253, 245],
+      border: [167, 243, 208],
+      text: [4, 120, 87],
+    },
+    {
+      label: "TOTAL EXPENSES",
+      value: formatCurrency(displayExpense, { forceMinus: displayExpense > 0 }),
+      bg: [254, 242, 242],
+      border: [254, 202, 202],
+      text: [190, 18, 60],
+    },
+    {
+      label: "NET CASH FLOW",
+      value: formatCurrency(displayNet, { showSign: true }),
+      bg: [238, 242, 255],
+      border: [199, 210, 254],
+      text: [67, 56, 202],
+    },
+  ];
 
-  // Total Expense Card
-  doc.setFillColor(254, 242, 242); // Rose 50
-  doc.setDrawColor(254, 202, 202); // Rose 200
-  doc.roundedRect(76, startY, cardWidth, cardHeight, 2, 2, "FD");
-  doc.setFontSize(7.5);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(190, 18, 60); // Rose 700
-  doc.text("TOTAL EXPENSES", 80, startY + 6);
-  doc.setFontSize(11);
-  doc.text(`- Rs. ${displayExpense.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`, 80, startY + 13);
+  cards.forEach((card, i) => {
+    const x = marginX + i * (cardWidth + cardGap);
+    doc.setFillColor(...card.bg);
+    doc.setDrawColor(...card.border);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, startY, cardWidth, cardHeight, 2, 2, "FD");
 
-  // Net Balance Card
-  doc.setFillColor(238, 242, 255); // Indigo 50
-  doc.setDrawColor(199, 210, 254); // Indigo 200
-  doc.roundedRect(138, startY, cardWidth, cardHeight, 2, 2, "FD");
-  doc.setFontSize(7.5);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(67, 56, 202); // Indigo 700
-  doc.text("NET CASH FLOW", 142, startY + 6);
-  doc.setFontSize(11);
-  doc.text(`Rs. ${displayNet.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`, 142, startY + 13);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...card.text);
+    doc.text(card.label, x + 5, startY + 6.5);
 
-  startY += 24;
+    const fontSize = card.value.length > 16 ? 9.5 : 11;
+    doc.setFontSize(fontSize);
+    doc.text(card.value, x + 5, startY + 14);
+  });
 
-  // 4. Financial Transactions Table
-  const tableHeaders = [["#", "Date", "Title & Notes", "Type", "Category", "Payment Method", "Amount (Rs.)"]];
+  startY += cardHeight + 7;
+
+  // 4. Transactions Table (column widths sum exactly to 182mm)
+  const tableHeaders = [
+    [
+      { content: "#", styles: { halign: "center" } },
+      { content: "Date", styles: { halign: "left" } },
+      { content: "Title & Notes", styles: { halign: "left" } },
+      { content: "Type", styles: { halign: "center" } },
+      { content: "Category", styles: { halign: "left" } },
+      { content: "Payment Method", styles: { halign: "left" } },
+      { content: "Amount (Rs.)", styles: { halign: "right" } },
+    ],
+  ];
 
   const tableRows =
     transactions.length > 0
@@ -149,8 +218,10 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
           const typeLabel = (item.type || "expense").toUpperCase();
           const notesStr = item.notes ? `\nNote: ${item.notes}` : "";
           const titleAndNotes = `${item.title || "Untitled"}${notesStr}`;
-          const amountVal = Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-          const amountStr = typeLabel === "INCOME" ? `+ Rs. ${amountVal}` : `- Rs. ${amountVal}`;
+          const amountStr =
+            typeLabel === "INCOME"
+              ? formatCurrency(item.amount, { showSign: true })
+              : formatCurrency(item.amount, { forceMinus: Number(item.amount) > 0 });
 
           return [
             index + 1,
@@ -167,91 +238,102 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
             {
               content: "No transactions recorded for the selected period.",
               colSpan: 7,
-              styles: { halign: "center", textColor: [100, 116, 139], fontStyle: "italic", cellPadding: 8 },
+              styles: {
+                halign: "center",
+                textColor: slate500,
+                fontStyle: "italic",
+                cellPadding: 10,
+                fillColor: slate50,
+              },
             },
           ],
         ];
 
   autoTable(doc, {
-    startY: startY,
-    margin: { left: 14, right: 14 },
+    startY,
+    margin: { left: marginX, right: marginX, bottom: 20 },
     head: tableHeaders,
     body: tableRows,
     theme: "grid",
+    styles: {
+      lineColor: borderColor,
+      lineWidth: 0.2,
+      font: "helvetica",
+      overflow: "linebreak",
+    },
     headStyles: {
-      fillColor: [30, 41, 59], // Slate 800
+      fillColor: slate800,
       textColor: [255, 255, 255],
       fontStyle: "bold",
-      fontSize: 8.5,
-      halign: "left",
-      cellPadding: 3,
+      fontSize: 7.8,
+      cellPadding: { top: 3.5, right: 2.5, bottom: 3.5, left: 2.5 },
+      valign: "middle",
     },
     bodyStyles: {
       fontSize: 8,
-      textColor: darkTextColor,
-      cellPadding: 3,
+      textColor: slate800,
+      cellPadding: { top: 3, right: 2.5, bottom: 3, left: 2.5 },
+      valign: "middle",
     },
     alternateRowStyles: {
-      fillColor: lightBgColor,
+      fillColor: slate50,
     },
     columnStyles: {
       0: { cellWidth: 8, halign: "center" },
-      1: { cellWidth: 24 },
-      2: { cellWidth: 50 },
-      3: { cellWidth: 18, fontStyle: "bold" },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 44 },
+      3: { cellWidth: 18, halign: "center", fontStyle: "bold" },
       4: { cellWidth: 26 },
-      5: { cellWidth: 24 },
-      6: { cellWidth: 32, halign: "right", fontStyle: "bold" },
+      5: { cellWidth: 30 },
+      6: { cellWidth: 34, halign: "right", fontStyle: "bold" },
     },
     didParseCell: (data) => {
       if (data.section === "body" && transactions.length > 0) {
-        // Color code Type column
         if (data.column.index === 3) {
-          if (data.cell.text[0] === "INCOME") {
-            data.cell.styles.textColor = [16, 185, 129];
-          } else {
-            data.cell.styles.textColor = [225, 29, 72];
-          }
+          data.cell.styles.textColor =
+            data.cell.text[0] === "INCOME" ? [5, 150, 105] : [225, 29, 72];
         }
-        // Color code Amount column
         if (data.column.index === 6) {
           const cellText = data.cell.text[0] || "";
-          if (cellText.startsWith("+")) {
-            data.cell.styles.textColor = [16, 185, 129]; // Emerald
-          } else {
-            data.cell.styles.textColor = [225, 29, 72]; // Rose
-          }
+          data.cell.styles.textColor = cellText.startsWith("+")
+            ? [5, 150, 105]
+            : cellText.startsWith("-")
+              ? [225, 29, 72]
+              : slate800;
         }
       }
     },
     didDrawPage: (data) => {
-      const totalPages = doc.internal.getNumberOfPages();
-      const pageHeight = doc.internal.pageSize.height;
-      const pageWidth = doc.internal.pageSize.width;
-
-      // Bottom footer line
       doc.setDrawColor(...borderColor);
-      doc.line(14, pageHeight - 14, pageWidth - 14, pageHeight - 14);
+      doc.setLineWidth(0.3);
+      doc.line(marginX, pageHeight - 14, pageWidth - marginX, pageHeight - 14);
 
+      doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
-      doc.setTextColor(148, 163, 184);
+      doc.setTextColor(...slate400);
       doc.text(
-        "Official Computer-Generated Financial Statement | Expense Tracker App",
-        14,
+        "Computer-Generated Financial Statement  |  Expense Tracker",
+        marginX,
         pageHeight - 9
       );
 
       doc.text(
-        `Page ${data.pageNumber} of ${totalPages}`,
-        pageWidth - 14,
+        `Page ${data.pageNumber} of ${totalPagesPlaceholder}`,
+        pageWidth - marginX,
         pageHeight - 9,
         { align: "right" }
       );
     },
   });
 
-  // Save the PDF file
-  const safeName = String(userName || "User").trim().replace(/[^a-zA-Z0-9_-]+/g, "_") || "User";
+  if (typeof doc.putTotalPages === "function") {
+    doc.putTotalPages(totalPagesPlaceholder);
+  }
+
+  const safeName =
+    String(userName || "User")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, "_") || "User";
   const fileName = `Financial_Statement_${safeName}_${dayjs().format("YYYY-MM-DD")}.pdf`;
   doc.save(fileName);
 };
