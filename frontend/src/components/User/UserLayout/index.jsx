@@ -11,6 +11,8 @@ import {
   CalculatorOutlined,
 } from "@ant-design/icons";
 import { Layout, Image, Menu, Button, Avatar, Tooltip, Spin } from "antd";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "../../../context/AuthContext";
 import AIAdvisor from "../AIAdvisor";
 import CalculatorModal from "../Calculator";
@@ -162,6 +164,7 @@ const UserLayout = () => {
           onClose={() => setCalcOpen(false)}
           onApplyToTransaction={handleApplyCalcAmount}
         />
+        <ToastContainer position="top-right" autoClose={3000} />
       </Layout>
     </Layout>
   );

@@ -142,24 +142,35 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
   // 4. Financial Transactions Table
   const tableHeaders = [["#", "Date", "Title & Notes", "Type", "Category", "Payment Method", "Amount (Rs.)"]];
 
-  const tableRows = transactions.map((item, index) => {
-    const formattedDate = dayjs(item.date).format("YYYY-MM-DD");
-    const typeLabel = (item.type || "expense").toUpperCase();
-    const notesStr = item.notes ? `\nNote: ${item.notes}` : "";
-    const titleAndNotes = `${item.title || "Untitled"}${notesStr}`;
-    const amountVal = Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-    const amountStr = typeLabel === "INCOME" ? `+ Rs. ${amountVal}` : `- Rs. ${amountVal}`;
+  const tableRows =
+    transactions.length > 0
+      ? transactions.map((item, index) => {
+          const formattedDate = dayjs(item.date).format("YYYY-MM-DD");
+          const typeLabel = (item.type || "expense").toUpperCase();
+          const notesStr = item.notes ? `\nNote: ${item.notes}` : "";
+          const titleAndNotes = `${item.title || "Untitled"}${notesStr}`;
+          const amountVal = Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+          const amountStr = typeLabel === "INCOME" ? `+ Rs. ${amountVal}` : `- Rs. ${amountVal}`;
 
-    return [
-      index + 1,
-      formattedDate,
-      titleAndNotes,
-      typeLabel,
-      item.category || "General",
-      item.paymentMethod || "Cash",
-      amountStr,
-    ];
-  });
+          return [
+            index + 1,
+            formattedDate,
+            titleAndNotes,
+            typeLabel,
+            item.category || "General",
+            item.paymentMethod || "Cash",
+            amountStr,
+          ];
+        })
+      : [
+          [
+            {
+              content: "No transactions recorded for the selected period.",
+              colSpan: 7,
+              styles: { halign: "center", textColor: [100, 116, 139], fontStyle: "italic", cellPadding: 8 },
+            },
+          ],
+        ];
 
   autoTable(doc, {
     startY: startY,
@@ -193,7 +204,7 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
       6: { cellWidth: 32, halign: "right", fontStyle: "bold" },
     },
     didParseCell: (data) => {
-      if (data.section === "body") {
+      if (data.section === "body" && transactions.length > 0) {
         // Color code Type column
         if (data.column.index === 3) {
           if (data.cell.text[0] === "INCOME") {
@@ -240,6 +251,7 @@ export const downloadTransactionsPDF = (transactions = [], options = {}) => {
   });
 
   // Save the PDF file
-  const fileName = `Financial_Statement_${userName.replace(/\s+/g, "_")}_${dayjs().format("YYYY-MM-DD")}.pdf`;
+  const safeName = String(userName || "User").trim().replace(/[^a-zA-Z0-9_-]+/g, "_") || "User";
+  const fileName = `Financial_Statement_${safeName}_${dayjs().format("YYYY-MM-DD")}.pdf`;
   doc.save(fileName);
 };

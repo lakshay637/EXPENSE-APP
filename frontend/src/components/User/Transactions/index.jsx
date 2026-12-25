@@ -195,20 +195,20 @@ const Transactions = () => {
       }
 
       const { data: res } = await axios.get("/api/expense", { params });
-      const exportList = res.expenses || data;
-
-      if (!exportList || exportList.length === 0) {
-        toast.warning("No transactions to export");
-        return;
-      }
+      const exportList = Array.isArray(res.expenses) ? res.expenses : data;
 
       downloadTransactionsPDF(exportList, {
         userName: user?.fullname || "User",
         reportTitle: "Filtered Transaction Report",
       });
-      toast.success("📄 PDF downloaded successfully!");
+      if (exportList.length === 0) {
+        toast.info("No transactions found — downloaded an empty statement PDF.");
+      } else {
+        toast.success("PDF downloaded successfully!");
+      }
     } catch (err) {
-      toast.error("Failed to download PDF report");
+      console.error("PDF export failed:", err);
+      toast.error(err?.response?.data?.message || err?.message || "Failed to download PDF report");
     }
   };
 
