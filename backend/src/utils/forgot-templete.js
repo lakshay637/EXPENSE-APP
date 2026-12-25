@@ -3,10 +3,10 @@ env.config();
 
 export const forgotPasswordTemplate = (fullname, link) => {
   const supportEmail =
-    process.env.Sender_EMAIL ||
-    process.env.MAIL_USER ||
-    process.env.SENDER_EMAIL ||
-    "support@expenseapp.com";
+    process.env.Sender_EMAIL?.trim() ||
+    process.env.MAIL_USER?.trim() ||
+    process.env.SENDER_EMAIL?.trim() ||
+    "";
   const cleanLink = link ? link.trim() : "#";
 
   return `<!doctype html>
@@ -27,7 +27,7 @@ export const forgotPasswordTemplate = (fullname, link) => {
           <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.08);">
             <tr>
               <td style="padding:24px;text-align:center;background:#ffffff;border-bottom:1px solid #f1f5f9;">
-                <h1 style="margin:0;font-size:22px;font-weight:700;color:#FF735C;">💰 Expense Tracker</h1>
+                <h1 style="margin:0;font-size:22px;font-weight:700;color:#FF735C;">Expense Tracker</h1>
               </td>
             </tr>
 
@@ -82,10 +82,8 @@ export const forgotPasswordTemplate = (fullname, link) => {
 
             <tr>
               <td style="padding:18px 24px;background:#f8fafc;color:#9ca3af;font-size:13px;text-align:center;border-top:1px solid #f1f5f9;">
-                <div>Expense Tracker Support</div>
-                <div style="margin-top:4px;">
-                  Need help? Email <a href="mailto:${supportEmail}" style="color:#64748b;text-decoration:underline;">${supportEmail}</a>
-                </div>
+                <div>Expense Tracker</div>
+                ${supportEmail ? `<div style="margin-top:4px;">Need help? Email <a href="mailto:${supportEmail}" style="color:#64748b;text-decoration:underline;">${supportEmail}</a></div>` : ""}
               </td>
             </tr>
           </table>
